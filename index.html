@@ -791,7 +791,6 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
           if (!(this.hasDementia === true || this.hasDementia === false)) return null;
           if (this.hasDementia === true) {
             // Deardorff (demência)
-            const v = this.demRisk ? this.demRisk(10) : (this.dem && this.dem.r10 != null ? this.dem.r10 : null);
             return (v !== undefined) ? v : null;
           } else {
             // Lee (sem demência)
@@ -1106,8 +1105,8 @@ document.addEventListener('DOMContentLoaded', function(){
   z-index: 9999;
   display: none;
 ">
-  <span>Visits <span id="cnt-visits">–</span></span>
-  <span style="margin-left:10px">Completions <span id="cnt-completions">–</span></span>
+
+  <span>Completions <span id="cnt-completions">–</span></span>
 </div>
 
 <script>
@@ -1128,21 +1127,13 @@ document.addEventListener('DOMContentLoaded', function(){
       const d = await r.json();
       const v = (d && (d.visits ?? d.count ?? d.value)) ?? "–";
       const c = (d && (d.completions ?? d.completed ?? d.completion)) ?? "–";
-      const elV = document.getElementById("cnt-visits");
       const elC = document.getElementById("cnt-completions");
-      if (elV) elV.textContent = v;
       if (elC) elC.textContent = c;
       const badge = document.getElementById("site-counters");
       if (badge) badge.style.display = "block";
     } catch {}
   }
 
-  // count visit once per tab (namespaced)
-  const VISIT_KEY = "visit_counted_" + CALC_ID + "_v1";
-  if (!sessionStorage.getItem(VISIT_KEY)) {
-    sessionStorage.setItem(VISIT_KEY, "1");
-    fetch(withCalc("/visit"), { method: "GET", cache: "no-store" }).catch(() => {});
-  }
 
   // completion hook (debounced)
   window.__countFlowchartCompletion__ = function () {
