@@ -253,10 +253,10 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <div class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center hidden z-50" id="fluxograma-modal"><img alt="Fluxograma ampliado" class="max-h-screen max-w-screen cursor-zoom-out" id="fluxograma-modal-img" src="assets/img/flowchart-en.png"/></div>
 <div class="mb-4">
 <div class="flex items-center justify-between mb-1">
-<p class="text-sm">Step <span x-text="step"></span> of 5</p>
+<p class="text-sm"><span x-text="step === 0 ? 'Before you begin' : 'Step ' + step + ' of 5'"></span></p>
 <div class="text-xs flex gap-2 items-center no-print mt-2">
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="cfs">CFS: <span x-text="cfs"></span></span>
-<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="friedCount &gt; 0">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></span>
+<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="profession === 'geriatrician' && step >= 2">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="hasDementia === true || hasDementia === false">Dementia: <span x-text="hasDementia ? 'Yes' : 'No'"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="(step &gt;= 3) &amp;&amp; (hasDementia === true || hasDementia === false) &amp;&amp; (risk10Value != null)">10-year mortality risk: <span x-text="(hasDementia===false && ((typeof calcLeePoints==='function'?calcLeePoints(): (lee&&lee.points))||0) <= 1 ? 'Lee ' + String.fromCharCode(60) + ' 5%' : risk10Label)"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="consent === true || consent === false">Consent: <span x-text="consent ? 'Yes' : 'No'"></span></span>
@@ -265,12 +265,22 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <div class="w-full bg-gray-200 rounded-full h-2">
 <div :style="`width: ${(step/5)*100}%`" class="bg-blue-600 h-2 rounded-full transition-all"></div>
 </div>
+<template x-if="step === 0">
+<div class="bg-white shadow rounded-lg p-4">
+<h2 class="text-lg font-semibold mb-2">Before you begin — Professional background</h2>
+<p class="text-sm text-gray-600 mb-4">Select your professional background to open the appropriate frailty assessment.</p>
+<div class="grid gap-3 sm:grid-cols-2">
+<button type="button" @click="selectProfession('geriatrician')" class="bg-blue-600 text-white rounded py-2 px-4">Geriatrician</button>
+<button type="button" @click="selectProfession('other')" class="bg-blue-600 text-white rounded py-2 px-4">Non-geriatrician / Healthcare professional</button>
+</div>
+</div>
+</template>
 <template x-if="step === 1">
 <div class="bg-white shadow rounded-lg p-4">
 <h2 class="text-lg font-semibold mb-2">Step 1 — Frailty</h2>
-<p class="text-sm text-gray-500 mb-4">Complete either the Fried Criteria or the Clinical Frailty Scale (CFS). Only one is required to proceed.</p>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-<div>
+<p class="text-sm text-gray-500 mb-4">Complete the assessment below. For Fried, leave all boxes unchecked if no criteria are present.</p>
+<div class="grid grid-cols-1 gap-6">
+<div x-show="profession === 'geriatrician'">
 <label class="text-sm font-medium mb-2 block">FRIED — Fried Criteria* (Recommended for geriatricians)</label>
 <div class="space-y-2 text-sm">
 <label class="flex items-center gap-2"><input type="checkbox" x-model="fried.weightLoss"/> Unintentional weight loss ≥5% body weight in the last year</label>
@@ -293,7 +303,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 </div>
 </div>
 <!-- CFS — Clinical Frailty Scale (idêntico ao modelo do FRIED) -->
-<div>
+<div x-show="profession === 'other'">
   <label class="text-sm font-medium mb-2 block">CFS — Clinical Frailty Scale (Recommended for non-geriatricians)</label>
 <p class="text-xs mt-2 mb-3"><button type="button" id="openCfsLink" class="underline text-blue-700" onclick="return (window.__openCfs ? window.__openCfs() : false)">Click here for Clinical Frailty Scale</button></p>
   <div class="space-y-2 text-sm">
@@ -338,9 +348,10 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 </div>
 </div>
 <div class="grid grid-cols-2 gap-3 mt-4">
-<button @click="routeFromFragility()" class="bg-blue-600 text-white rounded py-2">Continue</button>
+<button @click="routeFromFragility()" :disabled="profession === 'other' && cfs === null" :class="{'opacity-50 cursor-not-allowed': profession === 'other' && cfs === null}" class="bg-blue-600 text-white rounded py-2">Continue</button>
 <button @click="resetFrag()" class="bg-gray-200 rounded py-2">Clear</button>
 </div>
+<button type="button" @click="step = 0" class="text-sm underline mt-3">Back — Change professional background</button>
 </div>
 </template>
 <!-- Step 2: Demência? -->
@@ -524,22 +535,43 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 </div>
 <hr class="my-3"/>
 <div class="text-xs space-y-1">
-<p x-show="friedCount === 0">CFS: <span x-text="cfs !== null ? cfs : '—'"></span></p>
-<p x-show="friedCount > 0">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></p>
+<p x-show="profession === 'other'">CFS: <span x-text="cfs !== null ? cfs : '—'"></span></p>
+<p x-show="profession === 'geriatrician'">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></p>
 <p>Dementia: <span x-text="format(hasDementia)"></span></p>
 <p x-show="lee.r10 !== null || dem.r10 !== null">10-year mortality risk: <span x-show="lee.r10 !== null">Lee <span class="font-medium" x-text="fmtPct(lee.r10)"></span></span><span x-show="lee.r10 !== null &amp;&amp; dem.r10 !== null"> | </span><span x-show="dem.r10 !== null">Deardorff <span class="font-medium" x-text="fmtPct(dem.r10)"></span></span></p>
 <p>Consent: <span x-text="format(consent)"></span></p>
 </div>
 <div class="mt-4 flex flex-wrap gap-2">
-<button @click="step = 1" class="bg-blue-600 text-white rounded px-3 py-2">Start over</button>
+<button @click="step = 0; feedback = { usefulness: null, time: null, comments: '' }" class="bg-blue-600 text-white rounded px-3 py-2">Start over</button>
 <button @click="resetAll" class="bg-gray-200 rounded px-3 py-2">Reset</button>
 <button class="bg-green-600 text-white rounded px-3 py-2" onclick="window.print()">Print</button>
 </div>
 <div class="mt-2 p-2 bg-gray-50 border rounded text-[11px] md:text-xs text-gray-700 leading-relaxed">
 <strong>Advice:</strong>
-<span class="font-medium">Start over</span> returns to <span class="font-medium">Step 1</span> keeping data already entered;
+<span class="font-medium">Start over</span> returns to <span class="font-medium">the professional background selection</span> keeping data already entered;
   <span class="font-medium">Reset</span> clears <span class="font-medium">all data</span> and restarts the calculator.
 </div>
+<section class="mt-5 border-t pt-4 no-print" aria-labelledby="feedback-heading">
+<h2 id="feedback-heading" class="text-lg font-semibold mb-2">How do you evaluate the calculator?</h2>
+<p class="text-sm text-gray-600 mb-3">Optional evaluation for research. Do not include any patient-identifying information.</p>
+<form @submit.prevent>
+<fieldset class="mb-4"><legend class="font-medium text-sm mb-2">1. It was helpful in assisting me to decide regarding cancer screening for my patient.</legend>
+<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="1" x-model.number="feedback.usefulness"/> Strongly disagree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="2" x-model.number="feedback.usefulness"/> Somewhat disagree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="3" x-model.number="feedback.usefulness"/> Neither agree nor disagree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="4" x-model.number="feedback.usefulness"/> Somewhat agree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="5" x-model.number="feedback.usefulness"/> Strongly agree</label></div></fieldset>
+<fieldset class="mb-4"><legend class="font-medium text-sm mb-2">2. The time I spent using the calculator and making my decision was less than 3 minutes.</legend>
+<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="1" x-model.number="feedback.time"/> Strongly disagree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="2" x-model.number="feedback.time"/> Somewhat disagree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="3" x-model.number="feedback.time"/> Neither agree nor disagree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="4" x-model.number="feedback.time"/> Somewhat agree</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="5" x-model.number="feedback.time"/> Strongly agree</label></div></fieldset>
+<label for="feedback-comments" class="block font-medium text-sm mb-2">3. How can we improve our instrument?</label>
+<textarea id="feedback-comments" x-model="feedback.comments" maxlength="2000" rows="3" class="border rounded w-full p-2 text-sm"></textarea>
+<p class="text-xs text-gray-600 mt-2">Preview only — research submission is not enabled yet.</p>
+</form>
+</section>
 </div>
 </template>
 <footer class="mt-6 text-center text-xs text-gray-400">
@@ -667,7 +699,16 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
           } catch (e) { console.warn('resetStep3 failed', e); }
         },
         
-        step: 1,
+        step: 0,
+        profession: null,
+        feedback: { usefulness: null, time: null, comments: "" },
+        selectProfession(value){
+          if (value !== this.profession) {
+            this.resetAll();
+            this.profession = value;
+          }
+          this.step = 1;
+        },
         // Fragilidade
         fried: { weightLoss: false, exhaustion: false, lowActivity: false, slowness: false, weakness: false },
         friedLabels: {
@@ -730,8 +771,9 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
         },
     
         routeFromFragility(){
-          const fc = this.friedCount;
-          const cfs = Number(this.cfs);
+          if (!this.profession || (this.profession === "other" && this.cfs === null)) return;
+          const fc = this.profession === "geriatrician" ? this.friedCount : 0;
+          const cfs = this.profession === "other" ? Number(this.cfs) : 0;
           if (fc === 5 || (cfs && cfs >= 8)) {
             // Bloqueio por fragilidade importante
             this.blockByFrailty = true;
@@ -786,7 +828,9 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
         },
         get resultTone(){ return { success:{bg:'border-green-300',text:'text-green-700'}, danger:{bg:'border-red-300',text:'text-red-700'}, warning:{bg:'border-yellow-300',text:'text-yellow-700'}, info:{bg:'border-blue-300',text:'text-blue-700'} }[this.result.tone]; },
         resetAll(){
-            this.step = 1;
+            this.step = 0;
+            this.profession = null;
+            this.feedback = { usefulness: null, time: null, comments: "" };
             // Fragilidade
             this.resetFrag();
             // Demência & riscos
