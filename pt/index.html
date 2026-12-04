@@ -252,10 +252,10 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <div class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center hidden z-50" id="fluxograma-modal"><img alt="Fluxograma ampliado" class="max-h-screen max-w-screen cursor-zoom-out" id="fluxograma-modal-img" src="../assets/img/flowchart-pt.png"/></div>
 <div class="mb-4">
 <div class="flex items-center justify-between mb-1">
-<p class="text-sm">Etapa <span x-text="step"></span> de 5</p>
+<p class="text-sm" x-cloak><span x-show="step === 0">Antes de começar</span><span x-show="step !== 0">Etapa <span x-text="step"></span> de 5</span></p>
 <div class="text-xs flex gap-2 items-center no-print mt-2">
-<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="cfs">ECF: <span x-text="cfs"></span></span>
-<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="friedCount &gt; 0">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></span>
+<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="profession === 'other' && cfs && step >= 1">ECF: <span x-text="cfs"></span></span>
+<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="profession === 'geriatrician' && step >= 2">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="hasDementia === true || hasDementia === false">Demência: <span x-text="hasDementia ? 'Sim' : 'Não'"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="(step &gt;= 3) &amp;&amp; (hasDementia === true || hasDementia === false) &amp;&amp; (risk10Value != null)">Risco de mortalidade em 10 anos: <span x-text="(hasDementia===false && ((typeof calcLeePoints==='function'?calcLeePoints(): (lee&&lee.points))||0) <= 1 ? 'Lee ' + String.fromCharCode(60) + ' 5%' : risk10Label)"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="consent === true || consent === false">Consentimento: <span x-text="consent ? 'Sim' : 'Não'"></span></span>
@@ -264,12 +264,22 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <div class="w-full bg-gray-200 rounded-full h-2">
 <div :style="`width: ${(step/5)*100}%`" class="bg-blue-600 h-2 rounded-full transition-all"></div>
 </div>
+<template x-if="step === 0">
+<div class="bg-white shadow rounded-lg p-4">
+<h2 class="text-lg font-semibold mb-2">Antes de começar — Formação profissional</h2>
+<p class="text-sm text-gray-600 mb-4">Selecione sua formação profissional para abrir o instrumento de avaliação de fragilidade correspondente.</p>
+<div class="grid gap-3 sm:grid-cols-2">
+<button type="button" @click="selectProfession('geriatrician')" class="bg-blue-600 text-white rounded py-2 px-4">Geriatra</button>
+<button type="button" @click="selectProfession('other')" class="bg-blue-600 text-white rounded py-2 px-4">Não geriatra / Profissional da saúde</button>
+</div>
+</div>
+</template>
 <template x-if="step === 1">
 <div class="bg-white shadow rounded-lg p-4">
 <h2 class="text-lg font-semibold mb-2">Etapa 1 — Fragilidade</h2>
-<p class="text-sm text-gray-500 mb-4">Complete os Critérios de Fried ou a Escala Clínica de Fragilidade (ECF). Apenas um é necessário para prosseguir.</p>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-<div>
+<p class="text-sm text-gray-500 mb-4">Complete a avaliação abaixo. Para Fried, deixe todas as caixas desmarcadas se nenhum critério estiver presente.</p>
+<div class="grid grid-cols-1 gap-6">
+<div x-show="profession === 'geriatrician'">
 <label class="text-sm font-medium mb-2 block">FRIED — Critérios de Fried* (Recomendado para geriatras)</label>
 <div class="space-y-2 text-sm">
 <label class="flex items-center gap-2"><input type="checkbox" x-model="fried.weightLoss"/> Perda ponderal ≥ 5% no último ano</label>
@@ -292,8 +302,8 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 </div>
 </div>
 <!-- CFS — Clinical Frailty Scale (idêntico ao modelo do FRIED) -->
-<div>
-  <label class="text-sm font-medium mb-2 block"> ECF — Escala Clínica de Fragilidade (Recomendado para não-geriatras)</label>
+<div x-show="profession === 'other'">
+  <label class="text-sm font-medium mb-2 block"> ECF — Escala Clínica de Fragilidade (Rockwood) (Recomendado para não-geriatras)</label>
 <p class="text-xs mt-2 mb-3"><button type="button" id="openCfsLink" class="underline text-blue-700" onclick="return (window.__openCfs ? window.__openCfs() : false)">Clique aqui para Escala Clínica de Fragilidade</button></p>
   <div class="space-y-2 text-sm">
     <label class="flex items-center gap-2">
@@ -337,9 +347,10 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 </div>
 </div>
 <div class="grid grid-cols-2 gap-3 mt-4">
-<button @click="routeFromFragility()" class="bg-blue-600 text-white rounded py-2">Continuar</button>
+<button @click="routeFromFragility()" :disabled="profession === 'other' && cfs === null" :class="{'opacity-50 cursor-not-allowed': profession === 'other' && cfs === null}" class="bg-blue-600 text-white rounded py-2">Continuar</button>
 <button @click="resetFrag()" class="bg-gray-200 rounded py-2">Limpar</button>
 </div>
+<button type="button" @click="step = 0" class="text-sm underline mt-3">Voltar — Alterar formação profissional</button>
 </div>
 </template>
 <!-- Etapa 2: Demência? -->
@@ -523,26 +534,53 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 </div>
 <hr class="my-3"/>
 <div class="text-xs space-y-1">
-<p x-show="friedCount === 0">ECF: <span x-text="cfs !== null ? cfs : '—'"></span></p>
-<p x-show="friedCount > 0">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></p>
+<p x-show="profession === 'other'">ECF: <span x-text="cfs !== null ? cfs : '—'"></span></p>
+<p x-show="profession === 'geriatrician'">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></p>
 <p>Demência: <span x-text="format(hasDementia)"></span></p>
 <p x-show="lee.r10 !== null || dem.r10 !== null">Risco de mortalidade em 10 anos: <span x-show="lee.r10 !== null">Lee <span class="font-medium" x-text="fmtPct(lee.r10)"></span></span><span x-show="lee.r10 !== null &amp;&amp; dem.r10 !== null"> | </span><span x-show="dem.r10 !== null">Deardorff <span class="font-medium" x-text="fmtPct(dem.r10)"></span></span></p>
 <p>Consentimento: <span x-text="format(consent)"></span></p>
 </div>
 <div class="mt-4 flex flex-wrap gap-2">
-<button @click="step = 1" class="bg-blue-600 text-white rounded px-3 py-2">Voltar ao Início</button>
+<button @click="startOver()" class="bg-blue-600 text-white rounded px-3 py-2">Voltar ao Início</button>
 <button @click="resetAll" class="bg-gray-200 rounded px-3 py-2">Resetar</button>
 <button class="bg-green-600 text-white rounded px-3 py-2" onclick="window.print()">Imprimir</button>
 </div>
 <div class="mt-2 p-2 bg-gray-50 border rounded text-[11px] md:text-xs text-gray-700 leading-relaxed">
 <strong>Aviso:</strong>
-<span class="font-medium">Voltar ao Início</span> retorna à <span class="font-medium">Etapa 1</span> mantendo os dados preenchidos;
+<span class="font-medium">Voltar ao Início</span> retorna à <span class="font-medium">seleção de formação profissional</span> mantendo os dados preenchidos;
   <span class="font-medium">Resetar</span> apaga <span class="font-medium">todos os dados</span> e reinicia a calculadora.
 </div>
+<section class="mt-5 border-t pt-4 no-print" x-cloak aria-labelledby="feedback-heading">
+<h2 id="feedback-heading" class="text-lg font-semibold mb-2">Como você avalia a calculadora?</h2>
+<p class="text-sm text-gray-600 mb-3">Avaliação opcional para pesquisa. Ao enviar, serão registrados suas respostas, categoria profissional, calculadora, idioma, versão e tempo até o resultado. Não inclua informações que identifiquem pacientes.</p>
+<form @submit.prevent="submitFeedback()" x-show="feedbackReady && feedbackStatus !== 'sent'">
+<fieldset :disabled="feedbackStatus === 'sending'">
+<fieldset class="mb-4"><legend class="font-medium text-sm mb-2">1. Foi útil para me ajudar a tomar a decisão quanto ao rastreio de câncer no meu paciente.</legend>
+<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="1" x-model.number="feedback.usefulness" required/> Discordo totalmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="2" x-model.number="feedback.usefulness" required/> Discordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="3" x-model.number="feedback.usefulness" required/> Não concordo nem discordo</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="4" x-model.number="feedback.usefulness" required/> Concordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="5" x-model.number="feedback.usefulness" required/> Concordo totalmente</label></div></fieldset>
+<fieldset class="mb-4"><legend class="font-medium text-sm mb-2">2. O tempo que utilizei para usar a calculadora e tomar a minha decisão foi inferior a 3 minutos.</legend>
+<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="1" x-model.number="feedback.time" required/> Discordo totalmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="2" x-model.number="feedback.time" required/> Discordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="3" x-model.number="feedback.time" required/> Não concordo nem discordo</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="4" x-model.number="feedback.time" required/> Concordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="5" x-model.number="feedback.time" required/> Concordo totalmente</label></div></fieldset>
+<label for="feedback-comments" class="block font-medium text-sm mb-2">3. Como podemos melhorar o nosso instrumento?</label>
+<textarea id="feedback-comments" x-model="feedback.comments" maxlength="2000" rows="3" class="border rounded w-full p-2 text-sm"></textarea>
+<button type="submit" class="bg-blue-600 text-white rounded py-2 px-4 mt-3" :disabled="!feedback.usefulness || !feedback.time || feedbackStatus === 'sending'" :class="{'opacity-50 cursor-not-allowed': !feedback.usefulness || !feedback.time || feedbackStatus === 'sending'}" x-text="feedbackStatus === 'sending' ? 'Enviando…' : 'Enviar avaliação'"></button>
+</fieldset>
+<p role="alert" class="text-sm text-red-700 mt-2" x-show="feedbackStatus === 'error'">Não foi possível enviar. Suas respostas permanecem nesta tela; tente novamente.</p>
+</form>
+<p role="status" class="text-sm text-green-700 mt-2" x-show="feedbackStatus === 'sent'">Obrigado! Sua avaliação foi recebida.</p>
+<p role="status" class="text-sm text-gray-600 mt-2" x-show="!feedbackChecked">Verificando disponibilidade da avaliação…</p>
+<div x-show="feedbackChecked && !feedbackReady" class="text-sm text-gray-600 mt-2">A avaliação está temporariamente indisponível. Nenhuma resposta foi coletada. <button type="button" class="underline" @click="checkFeedback()">Tentar novamente</button></div>
+</section>
 </div>
 </template>
 <footer class="mt-6 text-center text-xs text-gray-400">
-      Nenhum dado é armazenado ou retido. Ferramentas prognósticas auxiliam, mas não substituem, o julgamento clínico. 
+      Os dados clínicos preenchidos não são enviados ao banco de avaliações. A avaliação opcional para pesquisa é armazenada apenas quando enviada. Ferramentas prognósticas auxiliam, mas não substituem, o julgamento clínico. 
 <section class="mt-8">
 <details class="bg-white rounded-lg shadow p-4">
 <summary class="cursor-pointer text-base font-semibold">Referências</summary>
@@ -666,7 +704,72 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
           } catch (e) { console.warn('resetStep3 failed', e); }
         },
         
-        step: 1,
+        step: 0,
+        profession: null,
+        feedback: { usefulness: null, time: null, comments: "" },
+        feedbackReady: false,
+        feedbackChecked: false,
+        feedbackStatus: 'idle',
+        startedAt: null,
+        elapsedSeconds: null,
+        feedbackId: null,
+        feedbackRun: 0,
+        feedbackEndpoint: 'https://75cs-counters.matheus-barros-md.workers.dev/feedback',
+        init(){
+          this.$watch('step', value => {
+            if (value === 5) {
+              if (this.startedAt !== null && this.elapsedSeconds === null) this.elapsedSeconds = Math.max(0, Math.round((performance.now() - this.startedAt) / 1000));
+              this.checkFeedback();
+            }
+          });
+        },
+        resetFeedback(){
+          this.feedbackRun++;
+          this.feedback = { usefulness: null, time: null, comments: "" };
+          this.feedbackStatus = 'idle';
+          this.startedAt = null;
+          this.elapsedSeconds = null;
+          this.feedbackId = null;
+        },
+        startOver(){
+          this.resetFeedback();
+          this.step = 0;
+        },
+        async checkFeedback(){
+          this.feedbackChecked = false;
+          this.feedbackReady = false;
+          try {
+            const r = await fetch(this.feedbackEndpoint, {cache:'no-store', signal:AbortSignal.timeout(5000)});
+            const d = r.ok ? await r.json() : null;
+            this.feedbackReady = !!(d && d.ready === true && d.schema === '75cs-feedback-v1');
+          } catch (_) {}
+          this.feedbackChecked = true;
+        },
+        async submitFeedback(){
+          if (!this.feedbackReady || this.feedbackStatus === 'sending' || this.feedbackStatus === 'sent' || ![1,2,3,4,5].includes(this.feedback.usefulness) || ![1,2,3,4,5].includes(this.feedback.time) || !this.feedbackId || this.elapsedSeconds === null) return;
+          const run = this.feedbackRun;
+          this.feedbackStatus = 'sending';
+          try {
+            const payload = {id:this.feedbackId, calculator:'75CS', language:'pt', profession:this.profession, usefulness:this.feedback.usefulness, perceived_time:this.feedback.time, comments:this.feedback.comments.trim(), elapsed_seconds:this.elapsedSeconds, version:'feedback-v1'};
+            const r = await fetch(this.feedbackEndpoint, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
+            const d = r.ok ? await r.json() : null;
+            if (!d || d.saved !== true || d.id !== payload.id) throw new Error('Feedback was not saved');
+            if (run === this.feedbackRun) this.feedbackStatus = 'sent';
+          } catch (_) {
+            if (run === this.feedbackRun) this.feedbackStatus = 'error';
+          }
+        },
+        selectProfession(value){
+          if (value !== this.profession) {
+            this.resetAll();
+            this.profession = value;
+          }
+          if (this.startedAt === null) {
+            this.startedAt = performance.now();
+            this.feedbackId = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : null;
+          }
+          this.step = 1;
+        },
         // Fragilidade
         fried: { weightLoss: false, exhaustion: false, lowActivity: false, slowness: false, weakness: false },
         friedLabels: {
@@ -729,8 +832,9 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
         },
     
         routeFromFragility(){
-          const fc = this.friedCount;
-          const cfs = Number(this.cfs);
+          if (!this.profession || (this.profession === "other" && this.cfs === null)) return;
+          const fc = this.profession === "geriatrician" ? this.friedCount : 0;
+          const cfs = this.profession === "other" ? Number(this.cfs) : 0;
           if (fc === 5 || (cfs && cfs >= 8)) {
             // Bloqueio por fragilidade importante
             this.blockByFrailty = true;
@@ -785,15 +889,17 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
         },
         get resultTone(){ return { success:{bg:'border-green-300',text:'text-green-700'}, danger:{bg:'border-red-300',text:'text-red-700'}, warning:{bg:'border-yellow-300',text:'text-yellow-700'}, info:{bg:'border-blue-300',text:'text-blue-700'} }[this.result.tone]; },
         resetAll(){
-            this.step = 1;
+            this.step = 0;
+            this.profession = null;
+            this.resetFeedback();
             // Fragilidade
             this.resetFrag();
             // Demência & riscos
             this.hasDementia = null;
             this.mortalityHigh = null;
             this.consent = null;
-            if (this.resetLee) this.resetLee(); else if (this.lee){ this.lee = { age:'65-69', sex:'M', wkg:null, hcm:null, bmi:null, diabetes:false, cancer:false, lung:false, money:false, walk:false, push:false, points:null, r10:null }; }
-            if (this.resetDem) this.resetDem(); else if (this.dem){ this.dem = { age:'65-69', sex:'M', wkg:null, hcm:null, bmi:null, diabetes:false, cancer:false, lung:false, money:false, walk:false, push:false, points:null, r10:null }; }
+            this.lee = { age:'50-59', sex:'F', wkg:null, hcm:null, bmi:null, diabetes:false, cancer:false, cld:false, chf:false, smoker:false, bath:false, money:false, walk:false, push:false, points:null, r10:null };
+            this.dem = { age:'65-69', sex:'F', wkg:null, hcm:null, bmi:null, walk:false, vigorous:false, adl:0, iadl:0, smoke:'Never', diabetes:false, heart:false, cancer:false, lung:false, r1:null, r2:null, r5:null, r10:null };
             this.blockByFrailty = false;
         
             // Garantir limpeza completa de caches/calculados
