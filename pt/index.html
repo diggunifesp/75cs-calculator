@@ -277,7 +277,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <template x-if="step === 1">
 <div class="bg-white shadow rounded-lg p-4">
 <h2 class="text-lg font-semibold mb-2">Etapa 1 — Fragilidade</h2>
-<p class="text-sm text-gray-500 mb-4">Complete a avaliação abaixo. Para Fried, deixe todas as caixas desmarcadas se nenhum critério estiver presente.</p>
+<p class="text-sm text-gray-500 mb-4">Complete a avaliação abaixo. <span x-show="profession === 'geriatrician'">Para Fried, deixe todas as caixas desmarcadas se nenhum critério estiver presente.</span></p>
 <div class="grid grid-cols-1 gap-6">
 <div x-show="profession === 'geriatrician'">
 <label class="text-sm font-medium mb-2 block">FRIED — Critérios de Fried* (Recomendado para geriatras)</label>
