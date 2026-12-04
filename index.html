@@ -278,7 +278,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <template x-if="step === 1">
 <div class="bg-white shadow rounded-lg p-4">
 <h2 class="text-lg font-semibold mb-2">Step 1 — Frailty</h2>
-<p class="text-sm text-gray-500 mb-4">Complete the assessment below. For Fried, leave all boxes unchecked if no criteria are present.</p>
+<p class="text-sm text-gray-500 mb-4">Complete the assessment below. <span x-show="profession === 'geriatrician'">For Fried, leave all boxes unchecked if no criteria are present.</span></p>
 <div class="grid grid-cols-1 gap-6">
 <div x-show="profession === 'geriatrician'">
 <label class="text-sm font-medium mb-2 block">FRIED — Fried Criteria* (Recommended for geriatricians)</label>
