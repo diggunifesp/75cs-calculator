@@ -253,9 +253,9 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <div class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center hidden z-50" id="fluxograma-modal"><img alt="Fluxograma ampliado" class="max-h-screen max-w-screen cursor-zoom-out" id="fluxograma-modal-img" src="assets/img/flowchart-en.png"/></div>
 <div class="mb-4">
 <div class="flex items-center justify-between mb-1">
-<p class="text-sm"><span x-show="step === 0">Before you begin</span><span x-show="step !== 0">Step <span x-text="step"></span> of 5</span></p>
+<p class="text-sm" x-cloak><span x-show="step === 0">Before you begin</span><span x-show="step !== 0">Step <span x-text="step"></span> of 5</span></p>
 <div class="text-xs flex gap-2 items-center no-print mt-2">
-<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="cfs">CFS: <span x-text="cfs"></span></span>
+<span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="profession === 'other' && cfs && step >= 1">CFS: <span x-text="cfs"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="profession === 'geriatrician' && step >= 2">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="hasDementia === true || hasDementia === false">Dementia: <span x-text="hasDementia ? 'Yes' : 'No'"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="(step &gt;= 3) &amp;&amp; (hasDementia === true || hasDementia === false) &amp;&amp; (risk10Value != null)">10-year mortality risk: <span x-text="(hasDementia===false && ((typeof calcLeePoints==='function'?calcLeePoints(): (lee&&lee.points))||0) <= 1 ? 'Lee ' + String.fromCharCode(60) + ' 5%' : risk10Label)"></span></span>
@@ -302,7 +302,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 
 </div>
 </div>
-<!-- CFS — Clinical Frailty Scale (idêntico ao modelo do FRIED) -->
+<!-- CFS — Clinical Frailty Scale (Rockwood) (idêntico ao modelo do FRIED) -->
 <div x-show="profession === 'other'">
   <label class="text-sm font-medium mb-2 block">CFS — Clinical Frailty Scale (Recommended for non-geriatricians)</label>
 <p class="text-xs mt-2 mb-3"><button type="button" id="openCfsLink" class="underline text-blue-700" onclick="return (window.__openCfs ? window.__openCfs() : false)">Click here for Clinical Frailty Scale</button></p>
@@ -551,7 +551,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <span class="font-medium">Start over</span> returns to <span class="font-medium">the professional background selection</span> keeping data already entered;
   <span class="font-medium">Reset</span> clears <span class="font-medium">all data</span> and restarts the calculator.
 </div>
-<section class="mt-5 border-t pt-4 no-print" aria-labelledby="feedback-heading">
+<section class="mt-5 border-t pt-4 no-print" x-cloak aria-labelledby="feedback-heading">
 <h2 id="feedback-heading" class="text-lg font-semibold mb-2">How do you evaluate the calculator?</h2>
 <p class="text-sm text-gray-600 mb-3">Optional evaluation for research. If you submit, your answers, professional category, calculator, language, version and elapsed time to the result will be recorded. Do not include any patient-identifying information.</p>
 <form @submit.prevent="submitFeedback()" x-show="feedbackReady && feedbackStatus !== 'sent'">
@@ -767,7 +767,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
           }
           if (this.startedAt === null) {
             this.startedAt = performance.now();
-            this.feedbackId = crypto.randomUUID();
+            this.feedbackId = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : null;
           }
           this.step = 1;
         },
@@ -899,8 +899,8 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
             this.hasDementia = null;
             this.mortalityHigh = null;
             this.consent = null;
-            if (this.resetLee) this.resetLee(); else if (this.lee){ this.lee = { age:'65-69', sex:'M', wkg:null, hcm:null, bmi:null, diabetes:false, cancer:false, lung:false, money:false, walk:false, push:false, points:null, r10:null }; }
-            if (this.resetDem) this.resetDem(); else if (this.dem){ this.dem = { age:'65-69', sex:'M', wkg:null, hcm:null, bmi:null, diabetes:false, cancer:false, lung:false, money:false, walk:false, push:false, points:null, r10:null }; }
+            this.lee = { age:'50-59', sex:'F', wkg:null, hcm:null, bmi:null, diabetes:false, cancer:false, cld:false, chf:false, smoker:false, bath:false, money:false, walk:false, push:false, points:null, r10:null };
+            this.dem = { age:'65-69', sex:'F', wkg:null, hcm:null, bmi:null, walk:false, vigorous:false, adl:0, iadl:0, smoke:'Never', diabetes:false, heart:false, cancer:false, lung:false, r1:null, r2:null, r5:null, r10:null };
             this.blockByFrailty = false;
         
             // Garantir limpeza completa de caches/calculados
