@@ -252,7 +252,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <div class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center hidden z-50" id="fluxograma-modal"><img alt="Fluxograma ampliado" class="max-h-screen max-w-screen cursor-zoom-out" id="fluxograma-modal-img" src="../assets/img/flowchart-pt.png"/></div>
 <div class="mb-4">
 <div class="flex items-center justify-between mb-1">
-<p class="text-sm"><span x-text="step === 0 ? 'Antes de começar' : 'Etapa ' + step + ' de 5'"></span></p>
+<p class="text-sm"><span x-show="step === 0">Antes de começar</span><span x-show="step !== 0">Etapa <span x-text="step"></span> de 5</span></p>
 <div class="text-xs flex gap-2 items-center no-print mt-2">
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="cfs">ECF: <span x-text="cfs"></span></span>
 <span class="bg-gray-200 rounded-full px-3 py-0.5" x-show="profession === 'geriatrician' && step >= 2">FRIED: <span x-text="friedCount + '/5 — ' + frailtyClass"></span></span>
@@ -541,7 +541,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 <p>Consentimento: <span x-text="format(consent)"></span></p>
 </div>
 <div class="mt-4 flex flex-wrap gap-2">
-<button @click="step = 0; feedback = { usefulness: null, time: null, comments: '' }" class="bg-blue-600 text-white rounded px-3 py-2">Voltar ao Início</button>
+<button @click="startOver()" class="bg-blue-600 text-white rounded px-3 py-2">Voltar ao Início</button>
 <button @click="resetAll" class="bg-gray-200 rounded px-3 py-2">Resetar</button>
 <button class="bg-green-600 text-white rounded px-3 py-2" onclick="window.print()">Imprimir</button>
 </div>
@@ -552,29 +552,35 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
 </div>
 <section class="mt-5 border-t pt-4 no-print" aria-labelledby="feedback-heading">
 <h2 id="feedback-heading" class="text-lg font-semibold mb-2">Como você avalia a calculadora?</h2>
-<p class="text-sm text-gray-600 mb-3">Avaliação opcional para pesquisa. Não inclua informações que identifiquem pacientes.</p>
-<form @submit.prevent>
+<p class="text-sm text-gray-600 mb-3">Avaliação opcional para pesquisa. Ao enviar, serão registrados suas respostas, categoria profissional, calculadora, idioma, versão e tempo até o resultado. Não inclua informações que identifiquem pacientes.</p>
+<form @submit.prevent="submitFeedback()" x-show="feedbackReady && feedbackStatus !== 'sent'">
+<fieldset :disabled="feedbackStatus === 'sending'">
 <fieldset class="mb-4"><legend class="font-medium text-sm mb-2">1. Foi útil para me ajudar a tomar a decisão quanto ao rastreio de câncer no meu paciente.</legend>
-<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="1" x-model.number="feedback.usefulness"/> Discordo totalmente</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="2" x-model.number="feedback.usefulness"/> Discordo parcialmente</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="3" x-model.number="feedback.usefulness"/> Não concordo nem discordo</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="4" x-model.number="feedback.usefulness"/> Concordo parcialmente</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="5" x-model.number="feedback.usefulness"/> Concordo totalmente</label></div></fieldset>
+<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="1" x-model.number="feedback.usefulness" required/> Discordo totalmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="2" x-model.number="feedback.usefulness" required/> Discordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="3" x-model.number="feedback.usefulness" required/> Não concordo nem discordo</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="4" x-model.number="feedback.usefulness" required/> Concordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-0" value="5" x-model.number="feedback.usefulness" required/> Concordo totalmente</label></div></fieldset>
 <fieldset class="mb-4"><legend class="font-medium text-sm mb-2">2. O tempo que utilizei para usar a calculadora e tomar a minha decisão foi inferior a 3 minutos.</legend>
-<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="1" x-model.number="feedback.time"/> Discordo totalmente</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="2" x-model.number="feedback.time"/> Discordo parcialmente</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="3" x-model.number="feedback.time"/> Não concordo nem discordo</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="4" x-model.number="feedback.time"/> Concordo parcialmente</label>
-<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="5" x-model.number="feedback.time"/> Concordo totalmente</label></div></fieldset>
+<div class="space-y-2"><label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="1" x-model.number="feedback.time" required/> Discordo totalmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="2" x-model.number="feedback.time" required/> Discordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="3" x-model.number="feedback.time" required/> Não concordo nem discordo</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="4" x-model.number="feedback.time" required/> Concordo parcialmente</label>
+<label class="flex items-center gap-2 text-sm"><input type="radio" name="feedback-1" value="5" x-model.number="feedback.time" required/> Concordo totalmente</label></div></fieldset>
 <label for="feedback-comments" class="block font-medium text-sm mb-2">3. Como podemos melhorar o nosso instrumento?</label>
 <textarea id="feedback-comments" x-model="feedback.comments" maxlength="2000" rows="3" class="border rounded w-full p-2 text-sm"></textarea>
-<p class="text-xs text-gray-600 mt-2">Prévia — o envio das respostas para a pesquisa ainda não está habilitado.</p>
+<button type="submit" class="bg-blue-600 text-white rounded py-2 px-4 mt-3" :disabled="!feedback.usefulness || !feedback.time || feedbackStatus === 'sending'" :class="{'opacity-50 cursor-not-allowed': !feedback.usefulness || !feedback.time || feedbackStatus === 'sending'}" x-text="feedbackStatus === 'sending' ? 'Enviando…' : 'Enviar avaliação'"></button>
+</fieldset>
+<p role="alert" class="text-sm text-red-700 mt-2" x-show="feedbackStatus === 'error'">Não foi possível enviar. Suas respostas permanecem nesta tela; tente novamente.</p>
 </form>
+<p role="status" class="text-sm text-green-700 mt-2" x-show="feedbackStatus === 'sent'">Obrigado! Sua avaliação foi recebida.</p>
+<p role="status" class="text-sm text-gray-600 mt-2" x-show="!feedbackChecked">Verificando disponibilidade da avaliação…</p>
+<div x-show="feedbackChecked && !feedbackReady" class="text-sm text-gray-600 mt-2">A avaliação está temporariamente indisponível. Nenhuma resposta foi coletada. <button type="button" class="underline" @click="checkFeedback()">Tentar novamente</button></div>
 </section>
 </div>
 </template>
 <footer class="mt-6 text-center text-xs text-gray-400">
-      Nenhum dado é armazenado ou retido. Ferramentas prognósticas auxiliam, mas não substituem, o julgamento clínico. 
+      Os dados clínicos preenchidos não são enviados ao banco de avaliações. A avaliação opcional para pesquisa é armazenada apenas quando enviada. Ferramentas prognósticas auxiliam, mas não substituem, o julgamento clínico. 
 <section class="mt-8">
 <details class="bg-white rounded-lg shadow p-4">
 <summary class="cursor-pointer text-base font-semibold">Referências</summary>
@@ -701,10 +707,66 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
         step: 0,
         profession: null,
         feedback: { usefulness: null, time: null, comments: "" },
+        feedbackReady: false,
+        feedbackChecked: false,
+        feedbackStatus: 'idle',
+        startedAt: null,
+        elapsedSeconds: null,
+        feedbackId: null,
+        feedbackRun: 0,
+        feedbackEndpoint: 'https://75cs-counters.matheus-barros-md.workers.dev/feedback',
+        init(){
+          this.$watch('step', value => {
+            if (value === 5) {
+              if (this.startedAt !== null && this.elapsedSeconds === null) this.elapsedSeconds = Math.max(0, Math.round((performance.now() - this.startedAt) / 1000));
+              this.checkFeedback();
+            }
+          });
+        },
+        resetFeedback(){
+          this.feedbackRun++;
+          this.feedback = { usefulness: null, time: null, comments: "" };
+          this.feedbackStatus = 'idle';
+          this.startedAt = null;
+          this.elapsedSeconds = null;
+          this.feedbackId = null;
+        },
+        startOver(){
+          this.resetFeedback();
+          this.step = 0;
+        },
+        async checkFeedback(){
+          this.feedbackChecked = false;
+          this.feedbackReady = false;
+          try {
+            const r = await fetch(this.feedbackEndpoint, {cache:'no-store', signal:AbortSignal.timeout(5000)});
+            const d = r.ok ? await r.json() : null;
+            this.feedbackReady = !!(d && d.ready === true && d.schema === '75cs-feedback-v1');
+          } catch (_) {}
+          this.feedbackChecked = true;
+        },
+        async submitFeedback(){
+          if (!this.feedbackReady || this.feedbackStatus === 'sending' || this.feedbackStatus === 'sent' || ![1,2,3,4,5].includes(this.feedback.usefulness) || ![1,2,3,4,5].includes(this.feedback.time) || !this.feedbackId || this.elapsedSeconds === null) return;
+          const run = this.feedbackRun;
+          this.feedbackStatus = 'sending';
+          try {
+            const payload = {id:this.feedbackId, calculator:'75CS', language:'pt', profession:this.profession, usefulness:this.feedback.usefulness, perceived_time:this.feedback.time, comments:this.feedback.comments.trim(), elapsed_seconds:this.elapsedSeconds, version:'feedback-v1'};
+            const r = await fetch(this.feedbackEndpoint, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
+            const d = r.ok ? await r.json() : null;
+            if (!d || d.saved !== true || d.id !== payload.id) throw new Error('Feedback was not saved');
+            if (run === this.feedbackRun) this.feedbackStatus = 'sent';
+          } catch (_) {
+            if (run === this.feedbackRun) this.feedbackStatus = 'error';
+          }
+        },
         selectProfession(value){
           if (value !== this.profession) {
             this.resetAll();
             this.profession = value;
+          }
+          if (this.startedAt === null) {
+            this.startedAt = performance.now();
+            this.feedbackId = crypto.randomUUID();
           }
           this.step = 1;
         },
@@ -829,7 +891,7 @@ body.app-standalone #fluxograma-hero { margin-top: 8px !important; }
         resetAll(){
             this.step = 0;
             this.profession = null;
-            this.feedback = { usefulness: null, time: null, comments: "" };
+            this.resetFeedback();
             // Fragilidade
             this.resetFrag();
             // Demência & riscos
