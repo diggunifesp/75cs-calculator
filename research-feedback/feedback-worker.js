@@ -1,5 +1,5 @@
 // Import this handler into the existing counter worker. Do not replace the counter routes.
-const ORIGINS = new Set(['https://diggunifesp.github.io']);
+const ORIGINS = new Set(['https://diggunifesp.github.io', 'https://75cs.com.br', 'https://www.75cs.com.br', 'https://cancer.75cs.com.br', 'https://lung.75cs.com.br']);
 const SCHEMA = '75cs-feedback-v1';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export async function handleResearchFeedback(request, env) {
